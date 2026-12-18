@@ -1,0 +1,15 @@
+venv/
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+.env
+data/*.db
+data/*.joblib
+
+data/*.json
+data/*.parquet
+data/*.md

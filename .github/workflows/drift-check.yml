@@ -1,0 +1,38 @@
+name: Scheduled Drift Check
+
+on:
+  schedule:
+    - cron: "0 */6 * * *"   # every 6 hours
+  workflow_dispatch:
+
+jobs:
+  detect:
+    runs-on: ubuntu-latest
+    outputs:
+      retrain: ${{ steps.drift.outputs.retrain }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Evidently drift audit on live traffic
+        id: drift
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+          HF_MODEL_REPO: ${{ secrets.HF_MODEL_REPO }}
+        run: python -m src.pipelines.drift_monitor
+
+  retrain:
+    needs: detect
+    if: needs.detect.outputs.retrain == 'true'
+    uses: ./.github/workflows/ct-retrain.yml
+    secrets: inherit
